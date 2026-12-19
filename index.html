@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Challan Checker — Hub Flour Mills</title>
+<meta name="theme-color" content="#1b6f43">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Challan Check">
+<style>@font-face{font-family:"Hanken Grotesk";font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-400.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:500;font-display:swap;src:url(fonts/hanken-grotesk-500.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-600.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-700.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:800;font-display:swap;src:url(fonts/hanken-grotesk-800.woff2) format("woff2")}</style>
+<style>
+/* VOICE: a fast, exact check — glance, type bag counts, see right or wrong
+   IDEA: a carbon-copy challan form: fixed printed rows, you only fill the bag column
+   PICTURE: the ruled three-column grid and the green / red verdict bar under the thumb
+   COLOUR and TYPE: flour white, carbon blue for the row being typed, green/red only for the verdict; Hanken Grotesk, tabular figures
+   LAYOUT: one column for a phone: paper total, rates (folded once set), the grid, verdict pinned at the bottom */
+:root{--bg:#f3f2ee;--surface:#fff;--sunk:#f7f6f2;--ink:#1a1b18;--soft:#5d6058;--faint:#8a8d84;--line:#e2e0d8;--line2:#cdcac0;--blue:#1d43b0;--blue-ink:#fff;--blue-bg:#e6ecfc;--fill:#f4f7ee;--green:#1b6f43;--green-bg:#e2f2e9;--amber:#965500;--amber-bg:#fcefd8;--red:#b3261e;--red-bg:#fce8e6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121311;--surface:#1b1c1a;--sunk:#171816;--ink:#ecebe5;--soft:#a7a99f;--faint:#7f8279;--line:#2e302b;--line2:#41443d;--blue:#8fa9ff;--blue-ink:#0c1430;--blue-bg:#1d2747;--fill:#1d2219;--green:#5fcf91;--green-bg:#15301f;--amber:#f2b35a;--amber-bg:#35280d;--red:#ff8b80;--red-bg:#3b1a17;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121311;--surface:#1b1c1a;--sunk:#171816;--ink:#ecebe5;--soft:#a7a99f;--faint:#7f8279;--line:#2e302b;--line2:#41443d;--blue:#8fa9ff;--blue-ink:#0c1430;--blue-bg:#1d2747;--fill:#1d2219;--green:#5fcf91;--green-bg:#15301f;--amber:#f2b35a;--amber-bg:#35280d;--red:#ff8b80;--red-bg:#3b1a17;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 12px calc(118px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+header h1{font-size:19px;margin:0;line-height:1.1}
+header .sub{font-size:12.5px;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+header .btn{margin-left:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.paper{padding:12px 14px}
+.lab{font-size:13px;font-weight:650;color:var(--soft);display:block;margin-bottom:5px}
+.in{width:100%;border:1px solid var(--line2);border-radius:10px;padding:8px 11px;font-size:16px;min-height:46px;background:var(--surface);color:var(--ink)}
+.in:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+#paper{font-size:28px;font-weight:800;min-height:56px}
+details.rates{padding:0}
+details.rates summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-weight:750}
+details.rates summary::-webkit-details-marker{display:none}
+details.rates summary>span:first-child{white-space:nowrap}
+details.rates summary .sum{font-weight:500;font-size:12.5px;color:var(--soft);text-align:right;flex:1}
+details.rates summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);margin:-4px 4px 0;flex:none}
+details.rates[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.rbody{padding:0 14px 14px}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rgrid .lab{font-size:12.5px;margin-bottom:3px}
+.rgrid .lab span{display:block;font-weight:500;color:var(--faint)}
+.bc{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+/* ---------- the grid ---------- */
+.grid{overflow:hidden}
+.ghead,.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 108px;align-items:center;column-gap:10px;padding:0 12px}
+.ghead{font-size:12px;font-weight:700;color:var(--faint);padding-top:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ghead span:nth-child(2){text-align:center}.ghead span:nth-child(3){text-align:right}
+.row{min-height:56px;border-bottom:1px solid var(--line);position:relative;transition:background .12s}
+.row.alt{background:var(--sunk)}
+.row.filled{background:var(--fill)}
+.row.active{background:var(--blue-bg)}
+.row.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+.row.groupstart{border-top:2px solid var(--line2)}
+.item{padding:6px 0;cursor:text;text-align:left}
+.item .note{display:block}
+.item b{font-size:16.5px;font-weight:750}
+.item .kg{font-size:16.5px;font-weight:750;color:var(--blue);margin-left:4px}
+.item small{display:block;font-size:12.5px;color:var(--faint);line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small.warn{color:var(--amber);font-weight:700}
+.bags{width:100%;min-height:46px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);text-align:center;font-size:20px;font-weight:800;padding:4px}
+.bags::placeholder{color:var(--line2);font-weight:600}
+.bags:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.amt{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}
+.amt.zero{color:var(--line2);font-weight:600}
+.row.free{grid-template-columns:minmax(0,1fr) 84px 108px;grid-template-areas:"pick pick pick" "note bags amt" "rm rm rm";padding-top:10px;padding-bottom:8px;row-gap:6px}
+.free .pick{grid-area:pick;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.free .item{grid-area:note;padding:0}
+.free .bags{grid-area:bags}.free .amt{grid-area:amt}.free .rm{grid-area:rm;justify-self:start}
+.free select,.free .w{width:100%;min-height:42px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);padding:4px 8px;font-size:15px;font-weight:650}
+.free .wbox{position:relative}
+.free .wbox span{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--faint);pointer-events:none}
+.free .w{padding-right:28px}
+.free select:focus,.free .w:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.freehead{padding:10px 12px 4px;font-size:12.5px;font-weight:700;color:var(--soft);display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--line2)}
+.rm{border:0;background:none;color:var(--faint);font-size:13px;font-weight:700;cursor:pointer;padding:4px;min-height:32px;text-decoration:underline}
+.addfree{display:block;width:100%;border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;padding:12px;cursor:pointer;min-height:44px;border-bottom:1px solid var(--line)}
+.gtotal{display:grid;grid-template-columns:minmax(0,1fr) 84px 108px;column-gap:10px;padding:12px;font-weight:800;align-items:baseline}
+.gtotal .s{font-weight:600;font-size:12.5px;color:var(--soft)}
+.gtotal .n{text-align:center;font-size:17px}
+.gtotal .a{text-align:right;font-size:18px;white-space:nowrap}
+
+.why{padding:12px 14px}
+.why h3{font-size:15px;margin:0 0 6px}
+.why ul{margin:4px 0 0;padding-left:18px}
+.why li{margin:4px 0}
+.why .s{font-size:13px;color:var(--soft);margin:4px 0}
+.foot{font-size:12px;color:var(--faint);text-align:center;margin:14px 8px 0}
+
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+#bar .in2{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+#verdict{flex:1;border-radius:12px;padding:8px 13px;font-weight:800;font-size:19px;line-height:1.15;background:var(--sunk);color:var(--soft)}
+#verdict small{display:block;font-size:12.5px;font-weight:600;opacity:.92}
+#verdict.ok{background:var(--green);color:#fff}
+#verdict.bad{background:var(--red);color:#fff}
+#verdict.near,#verdict.wait{background:var(--amber-bg);color:var(--amber)}
+#bar .tot{text-align:right;font-size:12px;color:var(--soft);white-space:nowrap}
+#bar .tot b{display:block;font-size:19px;color:var(--ink)}
+@media (max-width:370px){.ghead,.row,.row.free,.gtotal{grid-template-columns:minmax(0,1fr) 72px 96px;column-gap:8px;padding-left:10px;padding-right:10px}.amt{font-size:15px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="7.48" fill="#1b6f43"/><path d="M9.52 4.76 L24.48 4.76 Q25.84 4.76 25.84 6.12 L25.84 27.88 L24.37 29.92 L22.89 27.88 L21.42 29.92 L19.95 27.88 L18.47 29.92 L17.00 27.88 L15.53 29.92 L14.05 27.88 L12.58 29.92 L11.11 27.88 L9.63 29.92 L8.16 27.88 L8.16 6.12 Q8.16 4.76 9.52 4.76 Z" fill="#000" opacity=".18" transform="translate(0.51 0.85)"/><path d="M9.52 4.76 L24.48 4.76 Q25.84 4.76 25.84 6.12 L25.84 27.88 L24.37 29.92 L22.89 27.88 L21.42 29.92 L19.95 27.88 L18.47 29.92 L17.00 27.88 L15.53 29.92 L14.05 27.88 L12.58 29.92 L11.11 27.88 L9.63 29.92 L8.16 27.88 L8.16 6.12 Q8.16 4.76 9.52 4.76 Z" fill="#ffffff"/><path d="M11.22 8.50 L18.70 8.50" stroke="#1d43b0" stroke-width="1.70" stroke-linecap="round"/><path d="M11.22 12.58 L22.78 12.58" stroke="#c9d3c9" stroke-width="1.36" stroke-linecap="round"/><path d="M11.22 15.98 L22.78 15.98" stroke="#c9d3c9" stroke-width="1.36" stroke-linecap="round"/><path d="M11.22 19.38 L17.68 19.38" stroke="#c9d3c9" stroke-width="1.36" stroke-linecap="round"/><circle cx="22.44" cy="22.44" r="5.78" fill="#f2b632" stroke="#1b6f43" stroke-width="1.19"/><path d="M19.89 22.61 L21.76 24.48 L25.16 20.57" fill="none" stroke="#1b6f43" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>Challan checker</h1><div class="sub">Hub Flour Mills</div></div>
+    <button class="btn" id="newBtn" type="button">New challan</button>
+  </header>
+
+  <section class="card paper">
+    <label class="lab" for="paper">Total written on the challan</label>
+    <input id="paper" class="in" type="text" inputmode="decimal" placeholder="Rs 0" autocomplete="off" enterkeyhint="next">
+  </section>
+
+  <details class="card rates" id="rates">
+    <summary><span>Today's market rates</span><span class="sum" id="ratesum"></span></summary>
+    <div class="rbody">
+      <div class="rgrid" id="rgrid"></div>
+      <div class="bc">
+        <div><label class="lab" for="bc10">Bag cost, 10 kg bag</label><input class="in" id="bc10" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="lab" for="bc20">Bag cost, 20 kg bag</label><input class="in" id="bc20" type="text" inputmode="decimal" autocomplete="off"></div>
+      </div>
+    </div>
+  </details>
+
+  <section class="card grid" aria-label="Bags on the challan">
+    <div class="ghead"><span>Product</span><span>Bags</span><span>Amount</span></div>
+    <div id="rows"></div>
+    <div class="freehead"><span>Any other weight</span></div>
+    <div id="free"></div>
+    <button class="addfree" id="addFree" type="button">+ Another line of any weight</button>
+    <div class="gtotal"><span>Total <span class="s" id="kgTotal"></span></span><span class="n" id="bagTotal">0</span><span class="a" id="gridTotal">Rs 0</span></div>
+  </section>
+
+  <section class="card why" id="why" hidden></section>
+  <p class="foot">Atta, Fine and Maida rates per 50 kg · Chokar per 34 kg · Wheat per 100 kg. Each line is rounded to the rupee, the same as the ledger. Challans are never saved.</p>
+</div>
+
+<div id="bar" role="status" aria-live="polite">
+  <div class="in2">
+    <div id="verdict">Type the challan total<small>then the number of bags</small></div>
+    <div class="tot">Worked out<b id="calcTotal">Rs 0</b></div>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+/* ---------- pricing rules (same as the ledger) ---------- */
+const PRODUCTS = ['Atta', 'Chokar', 'Fine', 'Maida', 'Wheat'];
+const SIZES = { Atta: [10, 20, 30, 40, 50], Chokar: [15, 30, 34], Fine: [10, 50], Maida: [30, 50], Wheat: [40, 50] };
+const UNIT = { Atta: 50, Chokar: 34, Fine: 50, Maida: 50, Wheat: 100 };
+/* the printed rows of the grid */
+const FIXED = [['Atta', 50], ['Atta', 40], ['Atta', 30], ['Atta', 20], ['Atta', 10], ['Fine', 50], ['Maida', 50], ['Chokar', 34]];
+const num = x => { const n = Number(String(x == null ? '' : x).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+const blank = v => v === '' || v == null;
+
+/* ---------- formatting ---------- */
+const group = s => s.length <= 3 ? s : s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3);
+const rs = n => { n = Math.round(num(n)); return (n < 0 ? '-' : '') + 'Rs ' + group(String(Math.abs(n))); };
+const rs2 = n => { n = Math.round(num(n) * 100) / 100; if (Number.isInteger(n)) return rs(n); const [i, f] = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + 'Rs ' + group(i) + '.' + f; };
+const q = n => num(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- remembered settings: rates and bag costs (the challan itself only until the app is closed) ---------- */
+const store = {
+  get(k, s) { try { return JSON.parse((s ? sessionStorage : localStorage).getItem(k)); } catch (e) { return null; } },
+  set(k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+function ledgerRates() { /* the ledger app on the same site keeps today's rates */
+  try { const d = JSON.parse(localStorage.getItem('hfm_billing_db_v2')); return d && d.marketRates ? d.marketRates : {}; } catch (e) { return {}; }
+}
+let rates = Object.assign({}, ledgerRates(), store.get('hfm_checker_rates') || {});
+let bagCost = Object.assign({ 10: 5, 20: 10 }, store.get('hfm_checker_bagcost') || {});
+const costFor = w => num(w) === 10 ? num(bagCost[10]) : num(w) === 20 ? num(bagCost[20]) : 0;
+
+const rowKey = (p, w) => p + '-' + w;
+const newFree = () => ({ product: 'Wheat', w: '', bags: '' });
+let draft = store.get('hfm_checker_draft2', true) || {};
+let paper = draft.paper || '';
+let bags = draft.bags || {};
+let free = Array.isArray(draft.free) && draft.free.length ? draft.free : [newFree()];
+const save = () => store.set('hfm_checker_draft2', { paper, bags, free }, true);
+
+/* every filled line, fixed or free, as {product, w, bags} */
+function lines() {
+  const out = [];
+  FIXED.forEach(([p, w]) => { const b = num(bags[rowKey(p, w)]); if (b > 0) out.push({ product: p, w, bags: b, key: rowKey(p, w), label: `${p} ${w} kg` }); });
+  free.forEach((f, i) => { const b = num(f.bags), w = num(f.w); if (b > 0 && w > 0) out.push({ product: f.product, w, bags: b, free: i, label: `${f.product} ${q(w)} kg` }); });
+  return out;
+}
+const perBag = (l, unit, noCost) => num(l.w) * num(rates[l.product]) / (unit || UNIT[l.product]) + (noCost ? 0 : costFor(l.w));
+const amount = (l, unit) => Math.round(num(l.bags) * perBag(l, unit));
+const hasRate = p => num(rates[p]) > 0;
+
+/* ---------- rates panel ---------- */
+const rgrid = document.getElementById('rgrid');
+rgrid.innerHTML = PRODUCTS.map(p => `<div><label class="lab" for="r_${p}">${p}<span>per ${UNIT[p]} kg</span></label><input class="in" id="r_${p}" data-rate="${p}" type="text" inputmode="decimal" placeholder="Rs" autocomplete="off" value="${esc(rates[p] || '')}"></div>`).join('');
+const bc10 = document.getElementById('bc10'), bc20 = document.getElementById('bc20');
+bc10.value = bagCost[10]; bc20.value = bagCost[20];
+function rateSummary() {
+  const set = PRODUCTS.filter(hasRate);
+  document.getElementById('ratesum').textContent = set.length ? set.map(p => `${p} ${q(rates[p])}`).join(' · ') : 'not set — tap to enter';
+}
+rgrid.addEventListener('input', e => {
+  const p = e.target.dataset.rate; if (!p) return;
+  const v = e.target.value.replace(/[^\d.]/g, '');
+  if (v !== e.target.value) e.target.value = v;
+  if (v === '' || !(num(v) > 0)) delete rates[p]; else rates[p] = num(v);
+  store.set('hfm_checker_rates', rates);
+  rateSummary(); refreshAll();
+});
+[[bc10, 10], [bc20, 20]].forEach(([el, w]) => el.addEventListener('input', () => {
+  const v = el.value.replace(/[^\d.]/g, ''); if (v !== el.value) el.value = v;
+  bagCost[w] = num(v); store.set('hfm_checker_bagcost', bagCost); refreshAll();
+}));
+
+/* ---------- grid ---------- */
+const rowsEl = document.getElementById('rows'), freeEl = document.getElementById('free');
+function priceNote(product, w) {
+  if (!hasRate(product)) return `<small class="warn">Set ${product} rate</small>`;
+  if (!(num(w) > 0)) return `<small>Type the bag weight</small>`;
+  return `<small>${rs2(perBag({ product, w }))} a bag</small>`;
+}
+function drawFixed() {
+  let prev = null;
+  rowsEl.innerHTML = FIXED.map(([p, w], i) => {
+    const k = rowKey(p, w);
+    const start = prev && prev !== p; prev = p;
+    return `<div class="row ${i % 2 ? 'alt' : ''} ${start ? 'groupstart' : ''}" data-k="${k}">
+      <label class="item" for="b_${k}"><b>${p}</b><span class="kg">${w} kg</span><span class="note">${priceNote(p, w)}</span></label>
+      <input class="bags" id="b_${k}" data-k="${k}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" enterkeyhint="next" value="${esc(bags[k] || '')}" aria-label="${p} ${w} kg bags">
+      <output class="amt zero" id="a_${k}">—</output></div>`;
+  }).join('');
+}
+function drawFree() {
+  freeEl.innerHTML = free.map((f, i) => `<div class="row free" data-f="${i}">
+      <div class="pick">
+        <select data-ff="product" aria-label="Product">${PRODUCTS.map(p => `<option ${f.product === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <div class="wbox"><input class="w" data-ff="w" type="text" inputmode="decimal" placeholder="Bag weight" autocomplete="off" value="${esc(f.w)}" aria-label="Kg in one bag"><span>kg</span></div>
+      </div>
+      <div class="item"><span class="note">${priceNote(f.product, f.w)}</span></div>
+      <input class="bags" data-ff="bags" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" enterkeyhint="next" value="${esc(f.bags)}" aria-label="Bags">
+      <output class="amt zero">—</output>
+      ${free.length > 1 ? `<button class="rm" type="button" data-rm="${i}">Remove this line</button>` : ''}
+    </div>`).join('');
+}
+function setAmt(el, row, l, ok) {
+  if (!l || !(num(l.bags) > 0)) { el.textContent = '—'; el.className = 'amt zero'; row.classList.remove('filled'); return; }
+  if (!ok) { el.textContent = 'set rate'; el.className = 'amt zero'; row.classList.add('filled'); return; }
+  el.textContent = rs(amount(l)); el.className = 'amt'; row.classList.add('filled');
+}
+function refreshAll() {
+  FIXED.forEach(([p, w]) => {
+    const k = rowKey(p, w), row = rowsEl.querySelector(`[data-k="${k}"]`);
+    row.querySelector('.note').innerHTML = priceNote(p, w);
+    setAmt(row.querySelector('.amt'), row, { product: p, w, bags: num(bags[k]) }, hasRate(p));
+  });
+  free.forEach((f, i) => {
+    const row = freeEl.querySelector(`[data-f="${i}"]`); if (!row) return;
+    row.querySelector('.note').innerHTML = priceNote(f.product, f.w);
+    setAmt(row.querySelector('.amt'), row, num(f.w) > 0 ? { product: f.product, w: num(f.w), bags: num(f.bags) } : null, hasRate(f.product));
+    if (num(f.bags) > 0 && !(num(f.w) > 0)) row.classList.add('filled');
+  });
+  check();
+}
+const digits = el => { const v = el.value.replace(/\D/g, ''); if (v !== el.value) el.value = v; return v; };
+rowsEl.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; bags[k] = digits(e.target); refreshAll(); });
+freeEl.addEventListener('input', e => {
+  const ff = e.target.dataset.ff; if (!ff) return;
+  const i = Number(e.target.closest('[data-f]').dataset.f);
+  if (ff === 'bags') free[i].bags = digits(e.target);
+  else if (ff === 'w') { const v = e.target.value.replace(/[^\d.]/g, ''); if (v !== e.target.value) e.target.value = v; free[i].w = v; }
+  refreshAll();
+});
+freeEl.addEventListener('change', e => { if (e.target.dataset.ff === 'product') { const i = Number(e.target.closest('[data-f]').dataset.f); free[i].product = e.target.value; refreshAll(); } });
+freeEl.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; free.splice(Number(b.dataset.rm), 1); if (!free.length) free.push(newFree()); drawFree(); refreshAll(); });
+document.getElementById('addFree').addEventListener('click', () => {
+  free.push(newFree()); drawFree(); refreshAll();
+  const last = freeEl.lastElementChild; last.querySelector('select').focus(); last.scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+
+/* highlight the line being typed */
+document.addEventListener('focusin', e => {
+  document.querySelectorAll('.row.active').forEach(r => r.classList.remove('active'));
+  const row = e.target.closest && e.target.closest('.row'); if (row) row.classList.add('active');
+});
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement, row = a && a.closest && a.closest('.row');
+  document.querySelectorAll('.row.active').forEach(r => { if (r !== row) r.classList.remove('active'); });
+}, 0));
+/* tapping a row anywhere puts the cursor in its bags box */
+rowsEl.addEventListener('click', e => { const row = e.target.closest('.row'); if (row && !e.target.closest('input')) row.querySelector('.bags').focus(); });
+/* Enter / Next moves down the bags column */
+function inputsInOrder() { return [document.getElementById('paper'), ...document.querySelectorAll('#rows .bags, #free select, #free .w, #free .bags')]; }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('#paper, .bags, .w')) return;
+  e.preventDefault();
+  const list = inputsInOrder(), i = list.indexOf(e.target);
+  const next = e.target.id === 'paper' ? document.querySelector('#rows .bags') : list[i + 1];
+  if (next) { next.focus(); if (next.select) next.select(); } else e.target.blur();
+});
+
+/* ---------- paper total + verdict ---------- */
+const paperIn = document.getElementById('paper');
+paperIn.value = paper;
+paperIn.addEventListener('input', () => { const v = paperIn.value.replace(/[^\d.]/g, ''); if (v !== paperIn.value) paperIn.value = v; paper = v; check(); });
+
+/* common slips on a handwritten challan: anything that gives exactly the paper total */
+function reasons(P, T, ls) {
+  const out = [];
+  const fits = t => Math.abs(t - P) < 0.5;
+  const sum = fn => ls.reduce((s, l) => s + fn(l), 0);
+  if (fits(sum(l => num(l.bags) * Math.round(perBag(l))))) out.push('Each bag’s price was rounded to the rupee first, then multiplied by the bags.');
+  if (ls.some(l => costFor(l.w) > 0) && fits(sum(l => Math.round(num(l.bags) * perBag(l, null, true))))) out.push('The bag cost (Rs ' + q(bagCost[10]) + ' / Rs ' + q(bagCost[20]) + ' on 10 / 20 kg bags) was left out.');
+  PRODUCTS.forEach(p => {
+    if (!ls.some(l => l.product === p)) return;
+    [34, 40, 50, 100].filter(u => u !== UNIT[p]).forEach(u => { if (fits(sum(l => l.product === p ? amount(l, u) : amount(l)))) out.push(`The ${p} rate was worked out per ${u} kg instead of per ${UNIT[p]} kg.`); });
+  });
+  ls.forEach(l => {
+    if (fits(T - amount(l))) out.push(`${l.label} (${q(l.bags)} bags) is missing from the paper total.`);
+    if (fits(T + amount(l))) out.push(`${l.label} was added twice.`);
+    const pb = perBag(l);
+    for (let k = -25; k <= 25; k++) if (k && num(l.bags) + k > 0 && fits(T - amount(l) + Math.round((num(l.bags) + k) * pb))) out.push(`${l.label}: the paper works out ${q(num(l.bags) + k)} bags, not ${q(l.bags)} (${Math.abs(k)} ${k > 0 ? 'more' : 'fewer'}).`);
+    (SIZES[l.product] || []).filter(w => w !== num(l.w)).forEach(w => { if (fits(T - amount(l) + amount(Object.assign({}, l, { w })))) out.push(`The ${q(l.bags)} bags of ${l.label} were priced as ${l.product} ${w} kg bags.`); });
+  });
+  return [...new Set(out)].slice(0, 4);
+}
+function check() {
+  save();
+  const ls = lines();
+  const missing = [...new Set(ls.filter(l => !hasRate(l.product)).map(l => l.product))];
+  const T = ls.reduce((s, l) => s + (hasRate(l.product) ? amount(l) : 0), 0);
+  const bagCount = ls.reduce((s, l) => s + num(l.bags), 0), kg = ls.reduce((s, l) => s + num(l.bags) * num(l.w), 0);
+  document.getElementById('calcTotal').textContent = rs(T);
+  document.getElementById('gridTotal').textContent = rs(T);
+  document.getElementById('bagTotal').textContent = q(bagCount);
+  document.getElementById('kgTotal').textContent = kg ? '· ' + q(kg) + ' kg' : '';
+  const v = document.getElementById('verdict'), why = document.getElementById('why');
+  const set = (cls, html) => { v.className = cls; v.innerHTML = html; };
+  why.hidden = true;
+  if (missing.length) { set('wait', `Set the ${missing.join(' and ')} rate<small>open Today's market rates</small>`); return; }
+  if (blank(paper)) { set('', ls.length ? `Type the challan total<small>at the top · worked out ${rs(T)}</small>` : 'Type the challan total<small>then the number of bags</small>'); return; }
+  const P = num(paper);
+  if (!ls.length) { set('', `Enter the bags<small>challan total ${rs(P)}</small>`); return; }
+  const d = Math.round(P - T);
+  const tape = `<ul>${ls.map(l => `<li>${l.label}: ${q(l.bags)} × ${rs2(perBag(l))} = <b>${rs(amount(l))}</b></li>`).join('')}</ul>`;
+  if (d === 0) { set('ok', `✓ Matches<small>challan ${rs(P)} = worked out ${rs(T)}</small>`); return; }
+  const near = Math.abs(d) <= 2;
+  set(near ? 'near' : 'bad', `${near ? '' : '✗ '}Off by ${rs(Math.abs(d))}<small>challan is ${rs(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${rs(T)}</small>`);
+  const rsn = reasons(P, T, ls);
+  why.hidden = false;
+  why.innerHTML = `<h3>${near ? 'Only a rupee or two apart — most likely rounding' : 'The challan does not match'}</h3>
+    ${rsn.length ? `<p class="s">The challan total fits exactly if:</p><ul>${rsn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : (near ? '' : `<p class="s">No single common slip explains it. Compare each line below with the challan.</p>`)}
+    <p class="s" style="margin-top:10px">Worked out line by line:</p>${tape}`;
+}
+
+/* ---------- new challan ---------- */
+document.getElementById('newBtn').addEventListener('click', () => {
+  paper = ''; bags = {}; free = [newFree()];
+  paperIn.value = '';
+  drawFixed(); drawFree(); refreshAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => paperIn.focus({ preventScroll: true }), 250);
+});
+
+drawFixed(); drawFree(); rateSummary();
+document.getElementById('rates').open = !PRODUCTS.slice(0, 4).every(hasRate);
+refreshAll();
+window.__checker = { lines, amount, reasons };
+}
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
